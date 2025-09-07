@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aviator – Next Odd Demo</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Teko:wght@400;600;700&family=Orbitron:wght@600;800&family=Inter:wght@400;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --bg-1:#050809;
+      --bg-2:#0b1216;
+      --red:#ff2d55;
+      --text:#e8eaed;
+      --matrix:#00ff9d;  /* hacking green */
+      --tg:#229ED9;
+      --tg-2:#2AABEE;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;
+      color:var(--text);
+      background: radial-gradient(1000px 600px at -10% -10%, #0a1114 0%, transparent 60%),
+                  radial-gradient(1000px 600px at 110% 110%, #0a0f12 0%, transparent 60%),
+                  linear-gradient(120deg, var(--bg-1), var(--bg-2));
+      overflow-x:hidden;
+      position:relative;
+    }
+
+    /* Hacking background: Matrix rain + subtle scanline */
+    .hack-bg{
+      position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+      background: radial-gradient(60vw 60vh at 50% 50%, rgba(0,255,157,.08), transparent 60%);
+    }
+    #matrix{
+      width:100%; height:100%; display:block;
+      opacity:.75; /* lower to keep UI readable */
+      filter: drop-shadow(0 0 6px rgba(0,255,157,.25));
+    }
+    .scanline{
+      position:absolute; inset:0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,255,157,.06) 50%, rgba(0,0,0,0) 100%),
+        repeating-linear-gradient(180deg, rgba(255,255,255,.02) 0px, rgba(255,255,255,.02) 2px, transparent 3px, transparent 6px);
+      mix-blend-mode:overlay;
+      animation:scan 6s linear infinite;
+      opacity:.22;
+    }
+    @keyframes scan{
+      0%{transform:translateY(-100%)}
+      100%{transform:translateY(100%)}
+    }
+    @media (prefers-reduced-motion: reduce){
+      #matrix, .scanline{ animation:none !important; opacity:.18 }
+    }
+
+    /* Top bar (no icon) */
+    .topbar{
+      position:relative; z-index:2;
+      display:flex; align-items:center; justify-content:flex-end;
+      padding:16px clamp(12px, 4vw, 32px);
+    }
+    .brand-right .title{
+      font-family:"Teko", Impact, system-ui, sans-serif;
+      font-size:clamp(28px, 5vw, 48px);
+      letter-spacing:2px;
+      color:#ff466a;
+      text-shadow:0 0 12px rgba(255,45,85,.35), 0 0 26px rgba(255,45,85,.15);
+      user-select:none;
+    }
+
+    /* Main content */
+    .content{
+      position:relative; z-index:1;
+      min-height:calc(100vh - 92px);
+      padding:20px 16px 80px;
+      display:grid; place-items:center;
+    }
+    .ring-wrap{
+      display:flex; flex-direction:column; align-items:center; gap:16px;
+    }
+
+    /* Red animated ring */
+    .odd-ring{
+      position:relative;
+      width:clamp(220px, 44vw, 360px);
+      aspect-ratio:1/1;
+      border-radius:50%;
+      background:
+        radial-gradient(circle at 50% 55%, rgba(255,45,85,.18) 0%, rgba(255,45,85,.12) 40%, rgba(255,45,85,.07) 58%, rgba(255,45,85,.03) 68%, transparent 70%),
+        radial-gradient(circle at 50% 48%, rgba(255,45,85,.35), rgba(255,45,85,.2) 45%, rgba(255,45,85,.1) 60%, rgba(255,45,85,0) 70%);
+      border:3px solid rgba(255,45,85,.7);
+      box-shadow:
+        inset 0 0 30px rgba(255,45,85,.32),
+        0 0 0 6px rgba(255,45,85,.12),
+        0 0 40px rgba(255,45,85,.35);
+      display:flex; align-items:center; justify-content:center;
+      animation:pulse 2.2s ease-in-out infinite;
+      filter:drop-shadow(0 0 10px rgba(255,45,85,.25));
+    }
+    .odd-ring::before{
+      content:"";
+      position:absolute; inset:-3px; border-radius:inherit;
+      background:conic-gradient(from 0deg,
+        rgba(255,255,255,.12),
+        rgba(255,45,85,.22) 20%,
+        rgba(255,45,85,0) 30%,
+        rgba(255,255,255,.12) 50%,
+        rgba(255,45,85,.22) 70%,
+        rgba(255,45,85,0) 100%);
+      mix-blend-mode:screen;
+      animation:ringSpin 8s linear infinite;
+      pointer-events:none;
+    }
+    .odd-ring::after{
+      content:"";
+      position:absolute; inset:12px; border-radius:inherit;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), transparent 35%),
+        radial-gradient(circle at 70% 60%, rgba(255,255,255,.18), transparent 45%),
+        radial-gradient(circle at 50% 70%, rgba(255,45,85,.25), transparent 50%);
+      filter:blur(1.5px);
+      mix-blend-mode:screen;
+      animation:shimmer 3.8s ease-in-out infinite alternate;
+    }
+    @keyframes pulse{
+      0%,100%{
+        box-shadow:inset 0 0 28px rgba(255,45,85,.30), 0 0 0 6px rgba(255,45,85,.10), 0 0 30px rgba(255,45,85,.30);
+      }
+      50%{
+        box-shadow:inset 0 0 40px rgba(255,45,85,.45), 0 0 0 6px rgba(255,45,85,.15), 0 0 60px rgba(255,45,85,.48);
+      }
+    }
+    @keyframes ringSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+    @keyframes shimmer{from{transform:translateY(0) scale(1)}to{transform:translateY(-6px) scale(1.02)}}
+
+    /* Flash on update */
+    .odd-ring.flash{animation:ringFlash .5s ease-out}
+    @keyframes ringFlash{
+      0%{box-shadow:inset 0 0 30px rgba(255,45,85,.30), 0 0 0 6px rgba(255,45,85,.10), 0 0 40px rgba(255,45,85,.35)}
+      60%{box-shadow:inset 0 0 100px rgba(255,45,85,.80), 0 0 0 12px rgba(255,45,85,.18), 0 0 120px rgba(255,45,85,.90)}
+      100%{box-shadow:inset 0 0 30px rgba(255,45,85,.30), 0 0 0 6px rgba(255,45,85,.10), 0 0 40px rgba(255,45,85,.35)}
+    }
+
+    /* Odd value text */
+    .odd-value{
+      font-family:"Orbitron", system-ui, sans-serif;
+      font-size:clamp(44px, 9vw, 96px);
+      font-weight:800;
+      letter-spacing:1px;
+      color:#fff;
+      text-shadow:0 0 16px rgba(255,45,85,.55), 0 2px 32px rgba(255,45,85,.70);
+      transform:translateY(2px);
+      user-select:none;
+    }
+    .odd-value.pop{animation:pop .38s cubic-bezier(.2,.9,.2,1.2)}
+    @keyframes pop{
+      0%{transform:scale(.7);opacity:.2}
+      60%{transform:scale(1.08);opacity:1}
+      100%{transform:scale(1)}
+    }
+
+    /* Buttons */
+    .btn-primary{
+      position:relative; z-index:1;
+      border:none; cursor:pointer;
+      padding:14px 28px;
+      border-radius:14px;
+      font-weight:800; letter-spacing:.6px;
+      font-size:clamp(16px, 3.2vw, 20px);
+      color:#fff;
+      background:linear-gradient(180deg, #ff5577, var(--red));
+      box-shadow:0 12px 24px rgba(255,45,85,.35), 0 0 0 2px rgba(255,45,85,.25) inset;
+      transition:transform .08s ease, filter .15s ease, box-shadow .2s ease;
+    }
+    .btn-primary:hover{filter:brightness(1.08)}
+    .btn-primary:active{transform:translateY(1px) scale(.98)}
+    .btn-primary:disabled{filter:grayscale(.3) brightness(.9); cursor:not-allowed; opacity:.7}
+
+    .btn-telegram{
+      display:inline-flex; align-items:center; gap:10px;
+      text-decoration:none;
+      padding:12px 22px;
+      border-radius:14px;
+      color:#fff; font-weight:800;
+      font-size:clamp(15px, 3vw, 18px);
+      letter-spacing:.4px;
+      background:linear-gradient(180deg, var(--tg-2), var(--tg));
+      box-shadow:0 10px 22px rgba(34,158,217,.35), 0 0 0 2px rgba(255,255,255,.06) inset;
+      transition:transform .08s ease, filter .15s ease, box-shadow .2s ease;
+      margin-top:6px;
+    }
+    .btn-telegram:hover{filter:brightness(1.06)}
+    .btn-telegram:active{transform:translateY(1px) scale(.98)}
+    .btn-telegram svg{flex:0 0 22px; width:22px; height:22px}
+  </style>
+</head>
+<body>
+  <!-- Hacking/Matrix Background -->
+  <div class="hack-bg" aria-hidden="true">
+    <canvas id="matrix"></canvas>
+    <div class="scanline"></div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-right">
+      <div class="title">Aviator</div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="content">
+    <div class="ring-wrap">
+      <div class="odd-ring" id="oddRing" aria-live="polite" aria-label="Next odd">
+        <div class="odd-value" id="oddValue">0.00x</div>
+      </div>
+
+      <button id="nextBtn" class="btn-primary" aria-label="Generate next odd">NEXT ODD</button>
+
+      <!-- Telegram contact button -->
+      <a
+        class="btn-telegram"
+        href="https://t.me/nishan_manneger"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Contact Manneger on Telegram (@nishan_manneger)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M21.6 2.3L2.8 9.5c-.9.3-.9 1.6 0 2l5.7 2.1 2.1 5.7c.3.9 1.5.9 1.9 0l3.1-5.6 4.6-10.9c.3-.8-.5-1.7-1.6-1.5zM9 13.1l8.7-7.1-6.3 9.8-.6-2.7-1.8 0z"/>
+        </svg>
+        Contact Manneger
+      </a>
+    </div>
+  </main>
+
+  <script>
+    // Weighted random odd generator (after first 4 button clicks)
+    function weightedRand(min, max){ return Math.random() * (max - min) + min; }
+    function generateOdd(){
+      const r = Math.random();
+      let v;
+      if(r < 0.68){ v = weightedRand(1.00, 3.00); }
+      else if(r < 0.88){ v = weightedRand(3.00, 5.00); }
+      else if(r < 0.96){ v = weightedRand(5.00, 10.00); }
+      else if(r < 0.995){ v = weightedRand(10.00, 50.00); }
+      else { v = weightedRand(50.00, 250.00); }
+      return Math.round(v * 100) / 100;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const ringEl = document.getElementById('oddRing');
+      const valueEl = document.getElementById('oddValue');
+      const btn = document.getElementById('nextBtn');
+
+      const presetOdds = [4.02, 3.85, 1.23, 2.31];
+      let buttonPressCount = 0;
+      let busy = false;
+
+      function showNext(source = 'button'){
+        if(busy) return;
+        busy = true;
+        btn.disabled = true;
+
+        // ring flash
+        ringEl.classList.remove('flash');
+        void ringEl.offsetWidth;
+        ringEl.classList.add('flash');
+
+        // pick next odd
+        let next;
+        if(source === 'button' && buttonPressCount < presetOdds.length){
+          next = presetOdds[buttonPressCount++];
+        }else{
+          next = generateOdd();
+        }
+
+        // update UI
+        valueEl.classList.remove('pop');
+        void valueEl.offsetWidth;
+        valueEl.textContent = next.toFixed(2) + 'x';
+        valueEl.classList.add('pop');
+
+        setTimeout(() => { btn.disabled = false; busy = false; }, 450);
+      }
+
+      btn.addEventListener('click', () => showNext('button'));
+      window.addEventListener('keydown', (e) => {
+        if(e.code === 'Space'){ e.preventDefault(); showNext('keyboard'); }
+      });
+
+      // MATRIX BACKGROUND
+      const canvas = document.getElementById('matrix');
+      if(canvas){
+        const ctx = canvas.getContext('2d');
+        let w, h, dpr, fontSize, columns, drops, running = true;
+
+        const chars = '01アイウエオカキクケコｱｲｳｴｵﾊﾐﾑﾒﾓ+-/*=%<>[]{ }#$&@AV1ATOR'.split('');
+
+        function resize(){
+          dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+          w = canvas.clientWidth;
+          h = canvas.clientHeight;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fontSize = Math.max(14, Math.floor(w/80));
+          ctx.font = fontSize + 'px monospace';
+          columns = Math.ceil(w / fontSize);
+          drops = Array.from({length: columns}, () => Math.floor(Math.random()*(-40)));
+        }
+
+        function draw(){
+          if(!running) return;
+          // translucent background for trails
+          ctx.fillStyle = 'rgba(0, 10, 12, 0.10)';
+          ctx.fillRect(0, 0, w, h);
+
+          for(let i=0; i<columns; i++){
+            const txt = chars[Math.floor(Math.random()*chars.length)];
+            const x = i * fontSize;
+            const y = drops[i] * fontSize;
+
+            // glow + bright head
+            ctx.fillStyle = 'rgba(0,255,157,0.12)';
+            ctx.fillText(txt, x+1, y+1);
+            ctx.fillStyle = 'rgba(0,255,157,0.9)';
+            ctx.fillText(txt, x, y);
+
+            // move drop
+            if(y > h && Math.random() > 0.975){ drops[i] = 0; }
+            drops[i]++;
+          }
+          requestAnimationFrame(draw);
+        }
+
+        // Respect reduced motion
+        const reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function start(){ if(!reduce){ running = true; draw(); } }
+        function stop(){ running = false; }
+
+        resize(); start();
+        window.addEventListener('resize', () => { resize(); });
+        document.addEventListener('visibilitychange', () => {
+          if(document.hidden) stop(); else start();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
